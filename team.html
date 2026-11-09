@@ -160,8 +160,15 @@
                 'three_pt': 'Driepunters'
             }[attribute_to_display] || '';
 
+            const escape_html = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;',
+            }[char]));
             const row_for_player = relguid => make_row_for_player(
-                relguid_to_name[relguid],
+                `<a class="player-profile-link" href="player.html?RelGUID=${encodeURIComponent(relguid)}&team=${encodeURIComponent(data.team_id_plus)}">${escape_html(relguid_to_name[relguid])}</a>`,
                 relguid_to_number[relguid],
                 relguid_to_dob[relguid] ? relguid_to_dob[relguid].substring(8, 10) : '',
                 data_per_player_per_game.map(game => game[relguid])

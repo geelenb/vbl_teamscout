@@ -42,7 +42,7 @@ const months = ['', 'januari', 'februari', 'maart', 'april', 'mei', 'juni', 'jul
 const short_months = ['', 'jan', 'feb', 'maa', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
 
 const short_teamnames = [
-    "As", "Achel", "Alken", "Asse", "Aarschot", "Anderlecht", "Alsemberg",
+    "As", "Achel", "Affligem", "Alken", "Asse", "Aarschot", "Anderlecht", "Alsemberg",
     "Bilzerse", "Black Sheep", "Bree", "Beringen", "Brasschaat", "Bertem", "Bavi", "Bulldogs", "Baclo", "Blue Tigers", "Betekom", "Bears", "Boom",
     "Cosmo", "Croonen",
     "Dilbeek", "Dino",
@@ -122,11 +122,14 @@ const n_home_wins_in_games = (games) => {
 async function colours_for_team(team_id) {
     const org_id = team_id.substring(0, 8);
     const org_details = await fetch_org_details(org_id);
+    const org = Array.isArray(org_details) ? org_details[0] : org_details;
 
-    // debugger;
-    const team = org_details[0].teams.find(team => team.guid === team_id);
+    const team = org?.teams?.find(team => team.guid === team_id);
+    if (!team) {
+        throw new Error(`Team ${team_id} not found in organization ${org_id}`);
+    }
     return [
         team.shirtKleur || '#FFFFFF',
-        team.shirtReserve || '#000000'
+        team.shirtReserve || '#FFFFFF'
     ]
 }

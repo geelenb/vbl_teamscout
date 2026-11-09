@@ -17,6 +17,12 @@ a:visited {
     color: indigo;
 }
 
+.player-profile-link,
+.player-profile-link:visited {
+    color: black;
+    text-decoration: none;
+}
+
 body table {
     /*margin: 12px;*/
     border-collapse: collapse;

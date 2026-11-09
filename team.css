@@ -52,6 +52,12 @@ th a {
     text-decoration: none;
 }
 
+.player-profile-link,
+.player-profile-link:visited {
+    color: black;
+    text-decoration: none;
+}
+
 table tr.totals td {
     border-top: 1px solid black;
 }

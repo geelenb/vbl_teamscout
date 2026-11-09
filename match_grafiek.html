@@ -362,6 +362,13 @@
 
 	const td = content => `<td>${content}</td>`;
 	const tr = content => `<tr>${content}</tr>`;
+	const escape_html = value => String(value ?? '').replace(/[&<>"']/g, character => ({
+		'&': '&amp;',
+		'<': '&lt;',
+		'>': '&gt;',
+		'"': '&quot;',
+		"'": '&#39;',
+	}[character]));
 
 	function make_title() {
 		const record_for_team = (guid) => {
@@ -509,10 +516,12 @@
 				const fouls_str = foul_summary(fouls, true);
 
 				const on_court_class = relguid_to_in_uit[player.RelGUID] === 'in' ? 'class="on_court"' : '';
+				const player_team_id = c === 'home' ? game.tTGUID : game.tUGUID;
+				const player_profile_url = `player.html?RelGUID=${encodeURIComponent(player.RelGUID)}&amp;team=${encodeURIComponent(player_team_id)}`;
 				
 				new_innerhtml += tr([
 					player.RugNr,
-					`<span ${on_court_class}>${player.Naam}</span>`,
+					`<a class="player-profile-link" href="${player_profile_url}"><span ${on_court_class}>${escape_html(player.Naam)}</span></a>`,
 					// '\'' + player.GebDat.substring(8, 10),
 					points_total,
 					score_1,
@@ -719,7 +728,11 @@
 		const number = geb => player_for_event(geb)?.RugNr ?? '';
 		const team = geb => shorten_teamname_more(geb.TofU === 'T' ? window.game.tTNaam : window.game.tUNaam);
 		const time = geb => `Q${geb.Periode} ${geb.Minuut}'`;
-		const player_description = geb => `${number(geb)}. ${name(geb)} (${team(geb)})`;
+		const player_description = geb => {
+			const team_id = geb.TofU === 'T' ? window.game.tTGUID : window.game.tUGUID;
+			const profile_url = `player.html?RelGUID=${encodeURIComponent(geb.RelGUID)}&amp;team=${encodeURIComponent(team_id)}`;
+			return `<a class="player-profile-link" href="${profile_url}">${number(geb)}. ${escape_html(name(geb))}</a> (${team(geb)})`;
+		};
 		const nth_foul = geb => window.gebeurtenis_data.filter(g =>
 			g.GebStatus === 10 && g.GebType === 30 && g.RelGUID === geb.RelGUID && g.Index <= geb.Index
 		).length;

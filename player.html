@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Player profile</title>
+
+    <script src="libs/dexie.js"></script>
+    <script src="gebeurtenis_data.js?v=3"></script>
+    <script src="fetching.js?v=4"></script>
+    <script src="vis.js?v=3"></script>
+    <script src="common.js?v=3"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            color: #171717;
+            font-family: Georgia, Palatino, serif;
+            text-align: center;
+        }
+
+        #profile {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+            gap: 24px;
+            width: min(900px, calc(100% - 32px));
+            margin: 0 auto 28px;
+            align-items: center;
+        }
+
+        #jersey {
+            width: 168px;
+            height: 168px;
+            justify-self: center;
+        }
+
+        #profile_details {
+            text-align: left;
+        }
+
+        #profile_details h1 {
+            margin: 0 0 10px;
+            text-align: center;
+        }
+
+        #player_identity {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 4px 16px;
+            margin-bottom: 14px;
+            color: #444;
+        }
+
+        #team_logo {
+            width: 144px;
+            height: 144px;
+            object-fit: contain;
+            justify-self: center;
+        }
+
+        #player_identity p {
+            margin: 0;
+        }
+
+        #player_identity a,
+        #player_identity a:visited,
+        #player_identity a:hover {
+            color: black;
+            text-decoration: none;
+        }
+
+        #profile_stats {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(95px, 140px));
+            justify-content: center;
+            gap: 10px;
+            margin: 0;
+        }
+
+        #profile_stats div {
+            display: grid;
+            gap: 2px;
+            justify-items: center;
+        }
+
+        #profile_stats dt {
+            color: #555;
+            font-size: .8rem;
+        }
+
+        #profile_stats dd {
+            margin: 0;
+            font-size: 1.6rem;
+            font-weight: bold;
+        }
+
+        #profile_stats abbr {
+            text-decoration: none;
+        }
+
+        #leader_badges {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .leader_badge {
+            padding: 5px 9px;
+            border: 1px solid #bbb;
+            border-radius: 12px;
+            font: 13px Arial, sans-serif;
+        }
+
+        #status {
+            max-width: 760px;
+            margin: 0 auto 16px;
+            color: #8b0000;
+        }
+
+        #game_stats {
+            border-collapse: collapse;
+            margin: 12px auto;
+            border-top: 2px solid black;
+            border-bottom: 2px solid black;
+        }
+
+        #game_stats thead {
+            border-bottom: 1px solid black;
+        }
+
+        #game_stats th,
+        #game_stats td {
+            padding: 5px 8px;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        #game_stats th:nth-child(-n + 3),
+        #game_stats td:nth-child(-n + 3) {
+            padding-right: 2px;
+            padding-left: 2px;
+        }
+
+        #game_stats th {
+            font-weight: normal;
+        }
+
+        #game_stats th:first-child,
+        #game_stats td:first-child {
+            text-align: right;
+        }
+
+        #game_stats th:nth-child(2),
+        #game_stats td:nth-child(2) {
+            text-align: center;
+        }
+
+        #game_stats th:nth-child(3),
+        #game_stats td:nth-child(3) {
+            text-align: left;
+        }
+
+        #game_stats th:nth-child(6),
+        #game_stats td:nth-child(6) {
+            text-align: left;
+        }
+
+        #game_stats th:nth-child(3),
+        #game_stats td:nth-child(3) {
+            text-align: left;
+        }
+
+        #game_stats td:nth-child(n + 4) {
+            font-family: monospace;
+        }
+
+        #game_stats a,
+        #game_stats a:visited {
+            color: black;
+            text-decoration: none;
+        }
+
+        #game_stats a:hover {
+            color: black;
+            text-decoration: none;
+        }
+
+        .table_wrapper {
+            overflow-x: auto;
+        }
+
+        @media (max-width: 520px) {
+            #profile {
+                grid-template-columns: 108px minmax(0, 1fr);
+                gap: 10px;
+                padding: 8px;
+            }
+
+            #jersey {
+                width: 108px;
+                height: 108px;
+            }
+
+            #team_logo {
+                grid-column: 1 / -1;
+                width: 72px;
+                height: 72px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <p id="status" role="status">Loading player profile...</p>
+        <section id="profile" hidden>
+        <div id="jersey" aria-label="Player jersey number">
+            <svg viewBox="0 0 512 512" role="img" aria-label="Basketball jersey"></svg>
+        </div>
+            <div id="profile_details"></div>
+            <img id="team_logo" alt="">
+        </section>
+
+        <div class="table_wrapper">
+            <table id="game_stats" hidden>
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th></th>
+                        <th></th>
+                        <th>pts</th>
+                        <th>3</th>
+                        <th>F</th>
+                        <th>min</th>
+                        <th>+/-</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </main>
+
+    <script>
+        const DEFAULT_PLAYER_ID = 'BVBL606358';
+        const DEFAULT_TEAM_ID = 'BVBL1257HSE  1';
+
+        function parse_birth_date(value) {
+            const text = String(value || '');
+            const iso_match = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            const local_match = text.match(/^(\d{2})-(\d{2})-(\d{4})/);
+            const [, year, month, day] = iso_match || (local_match && [
+                local_match[0], local_match[3], local_match[2], local_match[1],
+            ]) || [];
+            if (!year) return null;
+            const date = new Date(Number(year), Number(month) - 1, Number(day));
+            if (date.getFullYear() !== Number(year)
+                || date.getMonth() !== Number(month) - 1
+                || date.getDate() !== Number(day)) return null;
+            return date;
+        }
+
+        function age_on_date(birth_date, today = new Date()) {
+            let age = today.getFullYear() - birth_date.getFullYear();
+            const before_birthday = today.getMonth() < birth_date.getMonth()
+                || (today.getMonth() === birth_date.getMonth() && today.getDate() < birth_date.getDate());
+            if (before_birthday) age -= 1;
+            return age;
+        }
+
+        function darker_color(color) {
+            const hex = String(color).replace('#', '');
+            const expanded_hex = hex.length === 3 ? [...hex].map(char => char + char).join('') : hex;
+            if (!/^[\da-f]{6}$/i.test(expanded_hex)) return color;
+            return `#${[0, 2, 4].map(index =>
+                Math.round(parseInt(expanded_hex.slice(index, index + 2), 16) * .75)
+                    .toString(16).padStart(2, '0')
+            ).join('')}`;
+        }
+
+        function player_events_for_game(game_data, player_id) {
+            return game_data.GebNis.filter(event =>
+                event.GebStatus === 10 && event.RelGUID === player_id
+            );
+        }
+
+        function player_game_stats(game_data, player_id) {
+            const events = player_events_for_game(game_data, player_id);
+            const scores = events.filter(event => event.GebType === 10);
+            const fouls = events.filter(event => event.GebType === 30);
+            const points = scores.reduce((total, event) => total + Number(event.Text.split(' ')[0]), 0);
+            const minutes = minutes_for_player(game_data, player_id);
+            const has_appearance = minutes > 0 || events.some(event =>
+                event.GebType === 10 || event.GebType === 30 || event.GebType === 50
+            );
+            const plus_minus = gebeurtenis_data_to_plus_minus(game_data)[player_id] || 0;
+
+            return {
+                has_appearance,
+                points,
+                three_pointers: scores.filter(event => event.Text.startsWith('3 ')).length,
+                fouls: gebeurtenis_data_to_fouls(game_data, true)[player_id] || '0',
+                total_fouls: fouls.length,
+                technical_fouls: fouls.filter(event => classify_foul(event).startsWith('technical')).length,
+                minutes,
+                plus_minus,
+            };
+        }
+
+        function escape_html(value) {
+            return String(value ?? '').replace(/[&<>"']/g, character => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;',
+            }[character]));
+        }
+
+        function game_result_for_team(game, team_id) {
+            const [home_score, away_score] = [Number(game.uitslag?.slice(0, 3)), Number(game.uitslag?.slice(4, 7))];
+            const home = is_home_game_for_team(game, team_id);
+            return home ? `${home_score}-${away_score}` : `${away_score}-${home_score}`;
+        }
+
+        function game_date_label(game) {
+            const match = String(game.datumString || '').match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);
+            if (!match) return game.datumString || '';
+            const [, day, month] = match;
+            return `${Number(day)} ${short_months[Number(month)] || ''}`;
+        }
+
+        function render_game_row(game_data, player_id, team_id) {
+            const {game} = game_data;
+            const stats = player_game_stats(game_data, player_id);
+            if (!stats.has_appearance) return null;
+
+            const opponent = get_opponent_from_game(game, team_id);
+            const home = is_home_game_for_team(game, team_id);
+            const result = game.uitslag ? game_result_for_team(game, team_id) : '';
+            const [team_score, opponent_score] = result.split('-').map(Number);
+            const outcome = result ? (team_score > opponent_score ? 'W' : 'L') : '';
+            const cells = [
+                `${game_date_label(game)} :`,
+                `${outcome ? `${outcome} ` : ''}${home ? 'vs' : '@'}`,
+                `<a href="match_grafiek.html?game_id=${encodeURIComponent(game.guid)}">${escape_html(shorten_teamname(opponent.naam))}</a>${result ? ` (${result})` : ''}`,
+                stats.points,
+                stats.three_pointers,
+                stats.fouls,
+                stats.minutes.toFixed(1),
+                stats.plus_minus > 0 ? `+${stats.plus_minus}` : stats.plus_minus,
+            ];
+            return {
+                html: `<tr>${cells.map((value, index) => `<td>${[2, 5].includes(index) ? value : escape_html(value)}</td>`).join('')}</tr>`,
+                stats,
+            };
+        }
+
+        function leader_badges_html(player_id, season_stats) {
+            const metrics = [
+                ['points_per_game', 'Points per game'],
+                ['minutes_per_game', 'Minutes per game'],
+                ['plus_minus_per_minute', '+/- per minute'],
+                ['three_pointers_per_game', '3-pointers per game'],
+                ['total_points', 'Total points'],
+                ['total_plus_minus', 'Total +/-'],
+                ['total_fouls', 'Total fouls'],
+                ['total_technicals', 'Total technical fouls'],
+            ];
+            const player_stats = season_stats.find(stats => stats.player_id === player_id);
+            if (!player_stats) return '';
+
+            return metrics
+                .map(([key, label]) => {
+                    const value = player_stats[key];
+                    if (value === 0) return '';
+                    const ranked_values = [...new Set(season_stats.map(stats => stats[key]).filter(value => value !== 0))]
+                        .sort((a, b) => b - a);
+                    const rank = ranked_values.indexOf(value) + 1;
+                    if (rank > 3) return '';
+                    const ordinal = rank === 1 ? '1st' : rank === 2 ? '2nd' : '3rd';
+                    return `<span class="leader_badge">${ordinal} in team by ${escape_html(label.toLowerCase())}</span>`;
+                })
+                .filter(Boolean)
+                .join('');
+        }
+
+        function get_team_season_stats(player_ids, game_data, team_id) {
+            return player_ids.map(player_id => {
+                const games = game_data.map(data => player_game_stats(data, player_id))
+                    .filter(stats => stats.has_appearance);
+                const appearances = games.length;
+                const total_minutes = games.reduce((sum, stats) => sum + stats.minutes, 0);
+                const total_points = games.reduce((sum, stats) => sum + stats.points, 0);
+                const total_plus_minus = games.reduce((sum, stats) => sum + stats.plus_minus, 0);
+                const total_threes = games.reduce((sum, stats) => sum + stats.three_pointers, 0);
+                const total_fouls = games.reduce((sum, stats) => sum + stats.total_fouls, 0);
+                const total_technicals = games.reduce((sum, stats) => sum + stats.technical_fouls, 0);
+                return {
+                    player_id,
+                    points_per_game: total_points / appearances,
+                    minutes_per_game: total_minutes / appearances,
+                    plus_minus_per_minute: total_minutes ? total_plus_minus / total_minutes : 0,
+                    three_pointers_per_game: total_threes / appearances,
+                    total_points,
+                    total_plus_minus,
+                    total_fouls,
+                    total_technicals,
+                };
+            }).filter(stats => Number.isFinite(stats.points_per_game));
+        }
+
+        async function load_player_page() {
+            const params = new URLSearchParams(window.location.search);
+            const player_id = params.get('RelGUID') || DEFAULT_PLAYER_ID;
+            const team_id = params.get('team') || DEFAULT_TEAM_ID;
+            const status = document.getElementById('status');
+
+            try {
+                const games = await fetch_games(team_id);
+                if (!Array.isArray(games)) throw new Error(`No games found for team ${team_id}`);
+                const games_with_past_dates = games.filter(game =>
+                    game.guid && Number(game.jsDTCode) <= Date.now()
+                );
+                const [rosters, raw_game_data, team_colors] = await Promise.all([
+                    fetch_team_rosters_for_games(games_with_past_dates),
+                    fetch_gebeurtenis_data_for_games(games_with_past_dates),
+                    colours_for_team(team_id),
+                ]);
+
+                const team_rosters_by_game = games_with_past_dates.map((game, index) => {
+                    const roster = rosters[index];
+                    return is_home_game_for_team(game, team_id)
+                        ? roster?.TtDeel || []
+                        : roster?.TuDeel || [];
+                });
+                const game_data = games_with_past_dates.flatMap((game, index) => {
+                    const events = raw_game_data[index]?.GebNis;
+                    if (!Array.isArray(events)) return [];
+                    const enhanced_game_data = add_detailed_minute_to_gebnis(
+                        add_fake_minute_to_gebnis(events)
+                    );
+                    return [{
+                        ...raw_game_data[index],
+                        GebNis: enhanced_game_data,
+                        game,
+                        team_roster: team_rosters_by_game[index],
+                    }];
+                }).sort((a, b) => Number(a.game.jsDTCode) - Number(b.game.jsDTCode));
+
+                const team_players = team_rosters_by_game.flat().filter(player =>
+                    player.Functie === 'S' && player.RelGUID
+                );
+                const player = team_players.find(candidate => candidate.RelGUID === player_id);
+                if (!player) throw new Error(`Player ${player_id} was not found on team ${team_id}`);
+
+                const numbers_by_player = get_most_common_number_per_player(team_rosters_by_game);
+                const player_game_rows = game_data
+                    .map(data => render_game_row(data, player_id, team_id))
+                    .filter(Boolean);
+                if (!player_game_rows.length) throw new Error(`${player.Naam} has no recorded appearances`);
+
+                const player_points = player_game_rows.reduce((sum, entry) => sum + entry.stats.points, 0);
+                const player_minutes = player_game_rows.reduce((sum, entry) => sum + entry.stats.minutes, 0);
+                const birth_date = parse_birth_date(player.GebDat);
+                let player_age_html = '<dd>—</dd><dt>years old</dt>';
+                if (birth_date) {
+                    const iso_date = `${birth_date.getFullYear()}-${String(birth_date.getMonth() + 1).padStart(2, '0')}-${String(birth_date.getDate()).padStart(2, '0')}`;
+                    player_age_html = `<dd title="Born ${escape_html(iso_date)}">${age_on_date(birth_date)}</dd><dt>years old</dt>`;
+                }
+
+                const jersey = document.getElementById('jersey');
+                const jersey_svg = jersey.querySelector('svg');
+                const response = await fetch('basketball-jersey-shirt-svgrepo-com.svg');
+                if (!response.ok) throw new Error('Failed to load the basketball jersey artwork');
+                const jersey_document = new DOMParser().parseFromString(await response.text(), 'image/svg+xml');
+                if (jersey_document.querySelector('parsererror')) {
+                    throw new Error('The basketball jersey artwork is invalid SVG');
+                }
+                const primary_color_shape = jersey_document.getElementById('jersey_primary');
+                const secondary_color_shape = jersey_document.getElementById('jersey_secondary');
+                const number_shape = jersey_document.getElementById('jersey_number_shape');
+                if (!primary_color_shape || !secondary_color_shape || !number_shape) {
+                    throw new Error('The basketball jersey artwork is missing required paths');
+                }
+                const primary_color = team_colors[0];
+                const number_color = team_colors[1] || '#FFFFFF';
+                primary_color_shape.setAttribute('style', `fill:${team_colors[0]}`);
+                secondary_color_shape.setAttribute('style', `fill:${darker_color(primary_color)}`);
+                number_shape.setAttribute('style', `fill:${number_color};stroke:#3C3A41;stroke-width:5.5;stroke-linejoin:round;paint-order:stroke fill`);
+                const player_number = numbers_by_player[player_id] || player.RugNr || '?';
+                number_shape.setAttribute('aria-label', `Player number ${player_number}`);
+                if (player_number !== '9') {
+                    number_shape.remove();
+                    const number_text = jersey_document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    number_text.setAttribute('x', '256');
+                    number_text.setAttribute('y', '245');
+                    number_text.setAttribute('text-anchor', 'middle');
+                    number_text.setAttribute('dominant-baseline', 'middle');
+                    number_text.setAttribute('style', `fill:${number_color};stroke:#3C3A41;stroke-width:5.5;stroke-linejoin:round;paint-order:stroke fill;font-family:Montserrat,sans-serif;font-weight:700;font-size:${player_number.length > 1 ? 135 : 175}px`);
+                    number_text.textContent = player_number;
+                    jersey_document.documentElement.appendChild(number_text);
+                }
+                jersey_svg.replaceChildren(...Array.from(jersey_document.documentElement.childNodes)
+                    .map(node => document.importNode(node, true)));
+
+                const team_name = game_data.map(data => is_home_game_for_team(data.game, team_id)
+                    ? data.game.tTNaam
+                    : data.game.tUNaam
+                ).at(-1) || '';
+
+                const season_stats = get_team_season_stats(
+                    [...new Set(team_players.map(team_player => team_player.RelGUID))],
+                    game_data,
+                    team_id
+                );
+                document.getElementById('profile_details').innerHTML = `
+                    <h1>${escape_html(player.Naam)}</h1>
+                    <div id="player_identity">
+                        <p><a href="team.html?team=${encodeURIComponent(team_id)}">${escape_html(team_name)}</a></p>
+                    </div>
+                    <dl id="profile_stats">
+                        <div><dd>${(player_points / player_game_rows.length).toFixed(1)}</dd><dt><abbr title="Points per game">PPG</abbr></dt></div>
+                        <div><dd>${(player_minutes / player_game_rows.length).toFixed(1)}</dd><dt><abbr title="Minutes per game">MPG</abbr></dt></div>
+                        <div>${player_age_html}</div>
+                    </dl>
+                    <div id="leader_badges" aria-label="Team-leading statistics">${leader_badges_html(player_id, season_stats)}</div>
+                `;
+                const team_logo = document.getElementById('team_logo');
+                team_logo.src = `https://vblapi1.wisseq.eu/vbldataOrgLogo/${encodeURIComponent(team_id.substring(0, 8))}.jpg`;
+                team_logo.alt = `${team_name} logo`;
+
+                document.querySelector('#game_stats tbody').innerHTML = player_game_rows
+                    .map(entry => entry.html)
+                    .join('');
+                document.getElementById('profile').hidden = false;
+                document.getElementById('game_stats').hidden = false;
+                status.hidden = true;
+                document.title = `Player ${player.Naam}`;
+            } catch (error) {
+                status.textContent = error instanceof Error ? error.message : String(error);
+            }
+        }
+
+        addEventListener('load', load_player_page);
+    </script>
+</body>
+</html>
