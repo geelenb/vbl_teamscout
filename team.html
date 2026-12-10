@@ -345,9 +345,17 @@
         function make_calendar(data) {
             const tr = cells => `<tr>${cells.map(cell => `<td>${cell}</td>`).join('')}</tr>`;
             const header = tr(['Datum', 'Uur', '', 'Tegenstander', '', 'Uitslag']);
+            const escape_html = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;',
+            }[char]));
             const row_for_game = game => {
                 const is_home = is_home_game_for_team(game, data.team_id_plus);
-                const opponent = shorten_teamname(get_opponent_from_game(game, data.team_id_plus).naam);
+                const opponent = get_opponent_from_game(game, data.team_id_plus);
+                const opponent_link = `<a href="team.html?team=${encodeURIComponent(opponent.id)}">${escape_html(shorten_teamname(opponent.naam))}</a>`;
                 const score = game.uitslag ? game.uitslag.slice(0, 7).replaceAll(' ', '') : 'tbd';
                 let result = '';
 
@@ -361,7 +369,7 @@
                     `${game.datumString.slice(6, 10)}-${game.datumString.slice(3, 5)}-${game.datumString.slice(0, 2)}`,
                     game.beginTijd.replace('.', ':'),
                     is_home ? 'vs' : '@',
-                    opponent,
+                    opponent_link,
                     result,
                     `<a href="match_grafiek.html?game_id=${game.guid}">${score}</a>`,
                 ]);
